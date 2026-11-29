@@ -194,7 +194,7 @@ func TestIOSDeliveryAPNSWireRetryAndInvalidToken(t *testing.T) {
 			Payload map[string]string
 			APS     map[string]any
 		}
-		if json.NewDecoder(r.Body).Decode(&body) != nil || body.Subject != "stable-user" || body.Payload["title"] != "Dinner" || body.APS["alert"] == nil {
+		if json.NewDecoder(r.Body).Decode(&body) != nil || body.Subject != "stable-user" || body.Payload["title"] != "Dinner" || body.APS["alert"] == nil || body.APS["mutable-content"] != float64(1) {
 			t.Error("invalid APNs payload")
 		}
 		switch calls.Add(1) {
@@ -273,5 +273,25 @@ func TestAPNSOversizePayloadPromptsRefresh(t *testing.T) {
 	if len(body) > apnsMaxPayload || json.Unmarshal(body, &fields) != nil ||
 		string(fields["refresh"]) != "true" || fields["payload"] != nil || fields["aps"] == nil {
 		t.Fatal("invalid oversized-push fallback")
+	}
+}
+
+func TestAPNSMessagePayloadInvokesLocalPreviewWithoutSendingMessageText(t *testing.T) {
+	data := json.RawMessage(`{"kind":"matrix.event","issuer":"https://gravitas.cool","subject":"stable-user","room_id":"!room:remote","event_id":"$event"}`)
+	body := apnsPayload(strings.Repeat("a", 64), "stable-user", data)
+	var payload struct {
+		APS struct {
+			Mutable int               `json:"mutable-content"`
+			Alert   map[string]string `json:"alert"`
+		} `json:"aps"`
+		Payload json.RawMessage `json:"payload"`
+	}
+	if json.Unmarshal(body, &payload) != nil || payload.APS.Mutable != 1 ||
+		payload.APS.Alert["body"] != "New notification" || string(payload.Payload) != string(data) {
+		t.Fatal("message notifications must invoke the device extension with identifiers only")
+	}
+	oversized := apnsPayload(strings.Repeat("a", 64), "stable-user", json.RawMessage(`{"oversized":"`+strings.Repeat("x", 5000)+`"}`))
+	if json.Unmarshal(oversized, &payload) != nil || payload.APS.Mutable != 1 {
+		t.Fatal("oversized fallback must preserve extension delivery")
 	}
 }
