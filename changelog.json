@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "version": "0.6.17",
-  "versionCode": 29,
+  "version": "0.6.18",
+  "versionCode": 30,
   "changes": [
-    "Install progress takes the place of the Install button while Bazaar downloads and verifies an app.",
-    "App details make the app name and release notes easier to find."
+    "Palette is available in the collection: create photo stickers and use them from its independent keyboard.",
+    "Recognize installed Palette copies so Bazaar can show installation and update status."
   ]
 }

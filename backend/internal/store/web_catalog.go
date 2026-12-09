@@ -30,6 +30,17 @@ type webView struct {
 }
 
 var appStories = map[string]appStory{
+	"palette": {
+		Category: "Stickers & keyboard", Tagline: "Make something worth sending.",
+		Architecture: "ARM, ARM64, x86 and x86-64", MinimumAndroid: "Android 8.0+",
+		Features: []appFeature{
+			{"Make a photo sticker", "Import or share a photo, cut out its subject, refine with erase and restore, and add a white outline."},
+			{"Keep your collection close", "Name and tag stickers, organize collections, and find favorites and recent items in Palette Keyboard."},
+			{"Choose how to share", "Insert PNG stickers in compatible text fields, share through Android, or export a transparent 512-pixel PNG."},
+		},
+		LocalData:  "Saved stickers and keyboard settings stay in Palette's private Android storage. Palette has no account or application backend and works independently of Glyph.",
+		Connection: "Manual editing and saved stickers work offline. Automatic cutout needs Google Play services and its initial model download. Image insertion depends on the receiving app. Sounds and GIF discovery are not included in this first version.",
+	},
 	"rss": {
 		Category: "News & feeds", Tagline: "Keep up with the sites you follow.",
 		Features: []appFeature{
