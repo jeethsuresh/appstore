@@ -6,7 +6,8 @@ permissions:
 jobs:
   android:
     name: WebView Android API ${{ matrix.api }}
-    runs-on: gravitas-linux
+    # Give each emulator its own VM instead of competing on the shared host.
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
       fail-fast: false
