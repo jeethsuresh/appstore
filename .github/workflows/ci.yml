@@ -137,7 +137,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: gravitas-linux, platform: linux, arch: x64}
+          - {os: ubuntu-24.04, platform: linux, arch: x64}
           - {os: ubuntu-24.04-arm, platform: linux, arch: arm64}
           - {os: macos-15-intel, platform: mac, arch: x64}
           - {os: macos-15, platform: mac, arch: arm64}
@@ -158,6 +158,12 @@ jobs:
         working-directory: desktop
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Enable AppImage sandbox namespaces on the isolated Linux x64 runner
+        if: matrix.platform == 'linux' && matrix.arch == 'x64'
+        run: |
+          if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
       - name: Verify native package installation and launch
         if: matrix.platform != 'linux'
         run: node test/native-smoke.cjs ${{ matrix.arch }}
