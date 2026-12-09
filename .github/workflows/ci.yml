@@ -119,6 +119,9 @@ jobs:
           python3 scripts/desktop-release.py validate
       - run: npm test
         working-directory: desktop
+      - name: Prepare the pinned Electron runtime before timing the app flow
+        working-directory: desktop
+        run: node -e "console.log(require('electron'))"
       - name: Exercise desktop login, install, updates and self-update staging
         run: xvfb-run -a npm run test:e2e
         working-directory: desktop
