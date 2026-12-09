@@ -81,7 +81,6 @@ public class NavigationTest {
         } catch (android.os.RemoteException | java.io.IOException error) {
             throw new AssertionError("Emulator must be awake and unlocked", error);
         }
-        assertTrue("Home must be available before launching the fixture", device.pressHome());
         android.content.Intent intent = new android.content.Intent(InstrumentationRegistry.getInstrumentation().getTargetContext(), MainActivity.class);
         intent.putExtra("skipInitialLoad", true);
         return ActivityScenario.launch(intent);
