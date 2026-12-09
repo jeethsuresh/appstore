@@ -2,6 +2,7 @@ package dev.jeeth.privatestore
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.os.ParcelFileDescriptor
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -12,17 +13,47 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Before
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
 import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class StoreCatalogTest {
-    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    val compose = createAndroidComposeRule<MainActivity>()
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    // Relay tests deliberately put the device to sleep. Establish the physical
+    // window before ActivityScenario launches and before PixelCopy requests a draw.
+    @get:Rule val rules = RuleChain.outerRule(object : ExternalResource() {
+        override fun before() {
+            assumeTrue(context.packageName.endsWith(".testbed"))
+            val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+            listOf("input keyevent KEYCODE_WAKEUP", "wm dismiss-keyguard").forEach { command ->
+                ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command))
+                    .bufferedReader().use { it.readText() }
+            }
+        }
+    }).around(compose)
+
+    @Before fun requireFocusedWindow() {
+        compose.waitUntil(10_000) {
+            compose.runOnUiThread {
+                compose.activity.hasWindowFocus() && compose.activity.window.decorView.isShown
+            }
+        }
+    }
+
+    private fun clearScreenshots(vararg names: String) {
+        names.forEach { name ->
+            val file = File(context.filesDir, "$name.png")
+            assertTrue("Cannot remove stale screenshot $name", !file.exists() || file.delete())
+        }
+    }
     private fun screenshot(name: String) {
         compose.waitForIdle()
         val image = compose.onRoot().captureToImage().asAndroidBitmap()
@@ -33,6 +64,7 @@ class StoreCatalogTest {
 
     @Test fun catalogSearchDetailsLayoutUpdatesAndProgressSurviveNavigation() {
         assumeTrue(context.packageName.endsWith(".testbed"))
+        clearScreenshots("catalog-grid", "app-details", "parallel-progress")
         context.getSharedPreferences("catalog", Context.MODE_PRIVATE).edit().putBoolean("list", false).commit()
         val apps = listOf(app("daybreak", "Daybreak"), app("spacetime", "Spacetime"), app("atlas", "Atlas"), app("river", "River"), app("launcher", "Glyph"), app("haven", "Haven"))
         val transfers = mutableStateOf<Map<String, Downloads.Transfer>>(emptyMap())
@@ -78,6 +110,7 @@ class StoreCatalogTest {
 
     @Test fun realSettingsPersistTogglesAndLocalSignOut() {
         assumeTrue(context.packageName.endsWith(".testbed"))
+        clearScreenshots("settings")
         val prefs = context.getSharedPreferences("updates", Context.MODE_PRIVATE)
         val originalAuto = prefs.getBoolean("auto", true)
         val vault = SessionVault(context)
