@@ -57,6 +57,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
@@ -104,7 +105,7 @@ jobs:
           name: private-store-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
   desktop:
-    runs-on: gravitas-linux
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -119,6 +120,9 @@ jobs:
           python3 scripts/desktop-release.py validate
       - run: npm test
         working-directory: desktop
+      - name: Prepare the pinned Electron runtime before timing the app flow
+        working-directory: desktop
+        run: node -e "console.log(require('electron'))"
       - name: Exercise desktop login, install, updates and self-update staging
         run: xvfb-run -a npm run test:e2e
         working-directory: desktop
@@ -134,7 +138,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: gravitas-linux, platform: linux, arch: x64}
+          - {os: ubuntu-24.04, platform: linux, arch: x64}
           - {os: ubuntu-24.04-arm, platform: linux, arch: arm64}
           - {os: macos-15-intel, platform: mac, arch: x64}
           - {os: macos-15, platform: mac, arch: arm64}
@@ -155,6 +159,12 @@ jobs:
         working-directory: desktop
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Enable AppImage sandbox namespaces on the isolated Linux x64 runner
+        if: matrix.platform == 'linux' && matrix.arch == 'x64'
+        run: |
+          if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
       - name: Verify native package installation and launch
         if: matrix.platform != 'linux'
         run: node test/native-smoke.cjs ${{ matrix.arch }}
@@ -173,7 +183,8 @@ jobs:
             desktop/dist/*.AppImage
           if-no-files-found: error
   desktop-flatpak:
-    runs-on: gravitas-linux
+    # Keep cold sandbox startup independent of other jobs on the shared host.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -185,6 +196,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y flatpak flatpak-builder
+          # Bubblewrap needs unprivileged namespaces on this disposable runner.
+          if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install --user --noninteractive flathub org.freedesktop.Platform//25.08 org.freedesktop.Sdk//25.08 org.electronjs.Electron2.BaseApp//25.08
       - run: npm ci

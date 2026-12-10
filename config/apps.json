@@ -55,6 +55,17 @@
     "manualGlobal": true
   },
   {
+    "id": "palette",
+    "name": "Palette",
+    "packageName": "cool.gravitas.palette",
+    "repository": "jeethsuresh/palette",
+    "assetName": "palette-android.apk",
+    "certificateSha256": "20136a159e10ae5ae5e89aa55c889692595f36ef9038680ba55d7bbd161373d3",
+    "description": "Create photo stickers, refine cutouts and organize your collection. Use Palette Keyboard to find and insert saved stickers in compatible apps, or share and export PNGs. No account is required; automatic cutout uses a Google Play services model download.",
+    "logoUrl": "/assets/palette.svg",
+    "manualGlobal": true
+  },
+  {
     "id": "river",
     "name": "River",
     "packageName": "cool.gravitas.river",

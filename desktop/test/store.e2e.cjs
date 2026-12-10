@@ -106,10 +106,12 @@ test('desktop discovers compatible apps, signs in, installs, updates and stages 
     await page.getByRole('button', { name: 'App details' }).click();
     await electron.evaluate(({ net }) => {
       const fetch = net.fetch;
+      let requested;
+      global.downloadRequested = new Promise(resolve => { requested = resolve; });
       net.fetch = async (url, options) => {
         if (String(url).includes('/v1/desktop/releases/')) {
           net.fetch = fetch;
-          await new Promise(resolve => { global.finishDownload = resolve; });
+          await new Promise(resolve => { global.finishDownload = resolve; requested(); });
         }
         return fetch(url, options);
       };
@@ -117,6 +119,7 @@ test('desktop discovers compatible apps, signs in, installs, updates and stages 
     await page.getByRole('button', { name: 'Install ↓' }).click();
     await expect(page.getByRole('progressbar', { name: 'Downloading Example' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Install ↓' })).toHaveCount(0);
+    await electron.evaluate(() => global.downloadRequested);
     await expect.poll(() => electron.evaluate(() => typeof global.finishDownload)).toBe('function');
     await electron.evaluate(() => global.finishDownload());
     await expect(page.getByRole('button', { name: 'Open ↗' })).toBeVisible();

@@ -1,0 +1,133 @@
+{
+  "name": "Bazaar",
+  "slug": "appstore",
+  "repository": "https://github.com/jeethsuresh/appstore",
+  "canonical": "https://jeethsuresh.github.io/appstore/",
+  "reviewed_on": "2026-11-29",
+  "source_revision": "4d303fb726f23783ea7a24532ab4d351410497be",
+  "pcr_role": "provider",
+  "provided_protocols": [
+    {
+      "protocol": "appstore",
+      "version": "1.0.0",
+      "capabilities": [
+        {
+          "id": "push.send",
+          "permissions": [
+            "appstore.push"
+          ],
+          "input": {
+            "type": "object",
+            "properties": {
+              "app": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-z][a-z0-9-]{0,63}$"
+              },
+              "device": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$",
+                "minLength": 64,
+                "maxLength": 64
+              },
+              "payload": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "app",
+              "device",
+              "payload"
+            ],
+            "additionalProperties": false
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "accepted"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "status"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "id": "push.broadcast",
+          "permissions": [
+            "appstore.push",
+            "appstore.push.broadcast"
+          ],
+          "input": {
+            "type": "object",
+            "properties": {
+              "app": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-z][a-z0-9-]{0,63}$"
+              },
+              "payload": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "app",
+              "payload"
+            ],
+            "additionalProperties": false
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "accepted"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "status"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    }
+  ],
+  "consumed_protocols": [],
+  "registry_api_version": null,
+  "interfaces": [
+    [
+      "Gravitas PKCE",
+      "Account sign-in and live session validation."
+    ],
+    [
+      "GitHub Releases & webhooks",
+      "Server-side ingestion of verified, immutable app releases."
+    ],
+    [
+      "Android notification stream / APNs",
+      "Device delivery after the PCR relay accepts a notification."
+    ]
+  ]
+}

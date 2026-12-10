@@ -74,6 +74,13 @@ public class NavigationTest {
         android.os.SystemClock.sleep(500);
     }
     private ActivityScenario<MainActivity> launch() {
+        UiDevice device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation());
+        try {
+            device.wakeUp();
+            device.executeShellCommand("wm dismiss-keyguard");
+        } catch (android.os.RemoteException | java.io.IOException error) {
+            throw new AssertionError("Emulator must be awake and unlocked", error);
+        }
         android.content.Intent intent = new android.content.Intent(InstrumentationRegistry.getInstrumentation().getTargetContext(), MainActivity.class);
         intent.putExtra("skipInitialLoad", true);
         return ActivityScenario.launch(intent);
@@ -119,6 +126,13 @@ public class NavigationTest {
         scenario.onActivity(activity -> activity.web.evaluateJavascript("document.getElementById('next').dataset.path='" + path + "'", value -> committed.set(true)));
         for (int i = 0; i < 100 && !committed.get(); i++) android.os.SystemClock.sleep(50);
         assertTrue("Destination setup completed", committed.get());
+        AtomicBoolean focused = new AtomicBoolean();
+        for (int i = 0; i < 100; i++) {
+            scenario.onActivity(activity -> focused.set(activity.hasWindowFocus()));
+            if (focused.get()) break;
+            android.os.SystemClock.sleep(100);
+        }
+        assertTrue("Fixture must be focused before a real destination tap", focused.get());
         int[] position = new int[2], point = new int[2];
         scenario.onActivity(activity -> {
             activity.web.getLocationOnScreen(position);

@@ -1,0 +1,198 @@
+{
+  "name": "Bazaar",
+  "category": "Apps & distribution",
+  "headline": "A home for your apps.",
+  "description": "Find, install and update Gravitas apps across your devices. Bazaar brings verified releases, release notes and shared notification delivery into one collection.",
+  "platforms": [
+    "Android",
+    "macOS",
+    "Windows",
+    "Linux",
+    "Web catalog"
+  ],
+  "features": [
+    [
+      "Verified installation",
+      "Checks Android package identity, release certificates, digests and version codes before offering an update."
+    ],
+    [
+      "One collection",
+      "Browse Android and desktop apps, read release notes and update Bazaar itself from the same catalog."
+    ],
+    [
+      "Gravitas sign-in",
+      "Connect an account with browser-based PKCE. Independent stores can also enroll devices through invitations."
+    ],
+    [
+      "Shared notifications",
+      "A single Android connection serves supporting apps, with durable replay and acknowledgements. iOS delivery uses APNs."
+    ],
+    [
+      "Self-hostable catalog",
+      "A Go service stores its catalog and cached installers locally, ingests GitHub releases and accepts verified release webhooks."
+    ],
+    [
+      "More from this repository",
+      "The repository also publishes Work and News Android wrappers, plus native Thornwake and Ember Rest releases."
+    ]
+  ],
+  "connections": [
+    [
+      "Gravitas PKCE",
+      "Account sign-in and live session validation."
+    ],
+    [
+      "GitHub Releases & webhooks",
+      "Server-side ingestion of verified, immutable app releases."
+    ],
+    [
+      "Android notification stream / APNs",
+      "Device delivery after the PCR relay accepts a notification."
+    ]
+  ],
+  "note": "Downloads from Bazaar require Gravitas sign-in. Android controls installation confirmation, background scheduling and notification permission.",
+  "accent": "#a7eacb",
+  "icon": "icon.svg",
+  "live": "https://apps.gravitas.cool",
+  "pcr": "provider",
+  "evidence": [
+    "README.md",
+    "protocols/README.md",
+    "protocols/appstore/1.0.0.json",
+    "docs/NOTIFICATIONS.md",
+    "config/apps.json"
+  ],
+  "slug": "appstore",
+  "repository": "https://github.com/jeethsuresh/appstore",
+  "canonical": "https://jeethsuresh.github.io/appstore/",
+  "reviewed_on": "2026-11-29",
+  "source_revision": "4d303fb726f23783ea7a24532ab4d351410497be",
+  "store_listing": true,
+  "store_url": "https://apps.gravitas.cool/apps/appstore",
+  "store_label": "View in Bazaar",
+  "icon_file": "product.svg",
+  "related": [
+    {
+      "repo": "river",
+      "name": "River"
+    },
+    {
+      "repo": "office",
+      "name": "Office"
+    },
+    {
+      "repo": "spacetime",
+      "name": "Spacetime"
+    },
+    {
+      "repo": "iam-server",
+      "name": "Gravitas"
+    }
+  ],
+  "notification_spec": {
+    "protocol": "appstore",
+    "version": "1.0.0",
+    "capabilities": [
+      {
+        "id": "push.send",
+        "permissions": [
+          "appstore.push"
+        ],
+        "input": {
+          "type": "object",
+          "properties": {
+            "app": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9-]{0,63}$"
+            },
+            "device": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            "payload": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "app",
+            "device",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "accepted"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "status"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "push.broadcast",
+        "permissions": [
+          "appstore.push",
+          "appstore.push.broadcast"
+        ],
+        "input": {
+          "type": "object",
+          "properties": {
+            "app": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9-]{0,63}$"
+            },
+            "payload": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "app",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "accepted"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "status"
+          ],
+          "additionalProperties": false
+        }
+      }
+    ]
+  }
+}
