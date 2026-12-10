@@ -100,7 +100,8 @@ func (c *apnsClient) authorization(now time.Time) (string, error) {
 }
 
 // The alert avoids exposing event details on the lock screen. The signed-in
-// app can consume the original data or refresh when it exceeds Apple's limit.
+// app extension resolves content locally before display. Other clients can
+// consume the original data or refresh when it exceeds Apple's limit.
 func apnsPayload(event, subject string, data json.RawMessage) []byte {
 	notification := struct {
 		APS     map[string]any  `json:"aps"`
@@ -109,7 +110,7 @@ func apnsPayload(event, subject string, data json.RawMessage) []byte {
 		Payload json.RawMessage `json:"payload,omitempty"`
 		Refresh bool            `json:"refresh,omitempty"`
 	}{
-		APS: map[string]any{"alert": map[string]string{"body": "New notification"}, "sound": "default"},
+		APS: map[string]any{"alert": map[string]string{"body": "New notification"}, "sound": "default", "mutable-content": 1},
 		ID:  event, Subject: subject, Payload: data,
 	}
 	body, err := json.Marshal(notification)
