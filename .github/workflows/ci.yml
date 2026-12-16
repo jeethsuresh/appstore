@@ -173,7 +173,7 @@ jobs:
         if: matrix.platform == 'linux'
         run: |
           xvfb-run -a node test/native-smoke.cjs ${{ matrix.arch }}
-          xvfb-run -a node test/native-smoke.cjs ${{ matrix.arch }} --extract-appimage
+          xvfb-run -a node test/native-smoke.cjs ${{ matrix.arch }} --extract-appimage --wayland-compatibility
         working-directory: desktop
       - uses: actions/upload-artifact@v4
         with:

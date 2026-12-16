@@ -1,10 +1,9 @@
 {
   "schemaVersion": 1,
-  "version": "0.1.13",
-  "versionCode": 14,
+  "version": "0.1.14",
+  "versionCode": 15,
   "changes": [
-    "Install Bazaar as a Flatpak on Linux x86-64, including SteamOS, alongside the existing AppImage downloads.",
-    "Flatpak installations update Bazaar in place and keep updating installed apps, with a restart when a Bazaar update is ready.",
-    "Apps and games opened by the Flatpak use the host environment and graphics drivers."
+    "Bazaar AppImages use X11 compatibility on Wayland desktops when an X display is available to avoid graphics startup failures.",
+    "The compatibility setting is included in Bazaar itself so app updates and restarts keep it. Explicit graphics-mode choices are respected."
   ]
 }

@@ -1,5 +1,6 @@
 'use strict';
 const { app, BrowserWindow, ipcMain, protocol, net, session, safeStorage, shell, Menu, dialog } = require('electron');
+require('./linux-display.cjs').configureLinuxDisplay(app);
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
