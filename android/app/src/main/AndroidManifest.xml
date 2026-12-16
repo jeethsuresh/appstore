@@ -13,6 +13,7 @@
         <package android:name="com.jeethsuresh.spacetime" />
         <package android:name="cool.gravitas.glyph" />
         <package android:name="cool.gravitas.palette" />
+        <package android:name="ca.jeeth.switchboard.sender" />
         <package android:name="cool.gravitas.river" />
         <package android:name="cool.gravitas.atlas" />
         <package android:name="cool.gravitas.haven" />
