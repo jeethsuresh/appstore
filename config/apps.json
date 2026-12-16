@@ -55,6 +55,20 @@
     "manualGlobal": true
   },
   {
+    "id": "switchboard-send",
+    "name": "Switchboard Send",
+    "packageName": "ca.jeeth.switchboard.sender",
+    "repository": "jeethsuresh/switchboard",
+    "assetName": "switchboard-send-android.apk",
+    "releaseTagPrefix": "sender-v",
+    "certificateSha256": "fe16c9487f037c4fd16befda842551c0c114055deeea9bb4e0370a6bff2193e7",
+    "description": "Send a video or livestream from your phone or computer to Switchboard TV. Paste a link or play a video in the built-in browser, then control playback from your device. Keep the page open to refresh expiring links. Use a trusted local network because playback cookies can travel to the TV over HTTP.",
+    "desktop": true,
+    "desktopReleaseTagPrefix": "sender-",
+    "logoUrl": "/assets/switchboard-send.png",
+    "manualGlobal": true
+  },
+  {
     "id": "palette",
     "name": "Palette",
     "packageName": "cool.gravitas.palette",

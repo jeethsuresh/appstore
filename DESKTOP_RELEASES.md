@@ -305,3 +305,22 @@ for idempotent transfer retries, never overwritten.
 `desktop/thornwake-changelog.json` remains the matching changelog consumed by
 the shared Mac signer. The older manual **Sign and publish Thornwake** workflow
 is retained for recovery of its older universal-Mac release path.
+
+### Switchboard Send
+
+Switchboard Send shares the Switchboard TV repository. Bazaar uses the
+`sender-vX.Y.Z` Android release with `switchboard-send-android.apk` and
+`changelog.json`. Its desktop release uses `sender-desktop-vX.Y.Z` with
+`desktop-release.json`, a Linux x64 ZIP containing `switchboard-send` at the
+root, and two macOS ZIPs containing `Switchboard Send.app`.
+
+Review the exact Switchboard source and update the commit and version in
+[the signing workflow](.github/workflows/switchboard-send-macos.yml) before
+a new desktop release. Dispatch **Sign Switchboard Send for macOS** from
+Bazaar's main branch. The protected runner uses Bazaar's signing dependencies.
+The build and launch tests run without signing credentials. Only take the
+`switchboard-send-notarized` ZIPs from a successful run after both native
+smoke tests pass. Generate the manifest sizes and hashes from those final
+ZIPs and the tested Linux ZIP. Publish them together on Switchboard's desktop
+release and verify the ingested version on each target. A development Mac ZIP
+does not qualify for the notarized channel.

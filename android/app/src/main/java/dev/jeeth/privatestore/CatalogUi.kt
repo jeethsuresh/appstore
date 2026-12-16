@@ -32,6 +32,7 @@ fun AppIcon(app: StoreApp, modifier: Modifier = Modifier) {
         "spacetime" -> R.drawable.app_spacetime
         "river" -> R.drawable.app_river
         "launcher" -> R.drawable.app_launcher
+        "switchboard-send" -> R.drawable.app_switchboard_send
         "haven" -> R.drawable.app_haven
         "morsel" -> R.drawable.app_morsel
         else -> R.drawable.app_icon

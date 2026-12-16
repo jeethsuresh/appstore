@@ -1,0 +1,154 @@
+name: Sign Switchboard Send for macOS
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency:
+  group: switchboard-send-macos
+  cancel-in-progress: false
+
+# Review the exact Send source and version here before signing a new release.
+# No dispatch input selects code, a signing identity or an arbitrary artifact.
+env:
+  SEND_COMMIT: e139c3c169b91f85e4ccacf873d638c22bf5e144
+  SEND_VERSION: '0.4.0'
+
+jobs:
+  build:
+    if: github.repository == 'jeethsuresh/appstore' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: jeethsuresh/switchboard
+          ref: ${{ env.SEND_COMMIT }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test and build both unsigned bundles without signing credentials
+        working-directory: sender-desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          set -euo pipefail
+          test "$(node -p 'require("./package.json").version')" = "$SEND_VERSION"
+          npm ci
+          npm test
+          npm run dist -- --mac --x64 --arm64 --publish never
+          mv "dist/Switchboard Send-$SEND_VERSION-mac.zip" dist/x64.zip
+          mv "dist/Switchboard Send-$SEND_VERSION-arm64-mac.zip" dist/arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: send-unsigned
+          path: |
+            sender-desktop/dist/x64.zip
+            sender-desktop/dist/arm64.zip
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  sign:
+    needs: build
+    runs-on: macos-15
+    environment: macos-release
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm --prefix desktop ci --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: send-unsigned
+          path: ${{ runner.temp }}/send
+      - name: Verify bundle IDs, versions and architectures
+        run: |
+          set -euo pipefail
+          for arch in arm64 x64; do
+            dir="$RUNNER_TEMP/send/$arch"
+            ditto -x -k "$dir.zip" "$dir"
+            app="$dir/Switchboard Send.app"
+            plist="$app/Contents/Info.plist"
+            test "$(plutil -extract CFBundleIdentifier raw "$plist")" = ca.jeeth.switchboard.send
+            test "$(plutil -extract CFBundleShortVersionString raw "$plist")" = "$SEND_VERSION"
+            test "$(plutil -extract CFBundleExecutable raw "$plist")" = 'Switchboard Send'
+            test "$(lipo -archs "$app/Contents/MacOS/Switchboard Send")" = "${arch/x64/x86_64}"
+          done
+      - name: Apply Developer ID using the pinned Bazaar signer
+        env:
+          MAC_CERTIFICATE_P12_BASE64: ${{ secrets.MAC_CERTIFICATE_P12_BASE64 }}
+          MAC_CERTIFICATE_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+        run: node scripts/sign-switchboard-send.cjs
+      - name: Notarize, staple and check both bundles
+        env:
+          MAC_NOTARY_KEY_BASE64: ${{ secrets.MAC_NOTARY_KEY_BASE64 }}
+          MAC_NOTARY_KEY_ID: ${{ secrets.MAC_NOTARY_KEY_ID }}
+          MAC_NOTARY_ISSUER_ID: ${{ secrets.MAC_NOTARY_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$(mktemp)"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$MAC_NOTARY_KEY_BASE64" | base64 -D > "$key"
+          unset MAC_NOTARY_KEY_BASE64
+          mkdir -p signed
+          for arch in arm64 x64; do
+            app="$RUNNER_TEMP/send/$arch/Switchboard Send.app"
+            codesign --verify --deep --strict "$app"
+            codesign -dv --verbose=4 "$app" 2>&1 | grep -Fx 'TeamIdentifier=WV3J3848JR'
+            ditto -c -k --keepParent "$app" "$RUNNER_TEMP/notary-$arch.zip"
+            xcrun notarytool submit "$RUNNER_TEMP/notary-$arch.zip" --key "$key" \
+              --key-id "$MAC_NOTARY_KEY_ID" --issuer "$MAC_NOTARY_ISSUER_ID" --wait --timeout 15m
+            xcrun stapler staple "$app"
+            xcrun stapler validate "$app"
+            codesign --verify --deep --strict "$app"
+            spctl --assess --type execute --verbose=2 "$app"
+            ditto -c -k --sequesterRsrc --keepParent "$app" "signed/switchboard-send-macos-$arch.zip"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: switchboard-send-notarized
+          path: signed/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  smoke:
+    needs: sign
+    strategy:
+      matrix:
+        include:
+          - {os: macos-15, arch: arm64}
+          - {os: macos-15-intel, arch: x64}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: jeethsuresh/switchboard
+          ref: ${{ env.SEND_COMMIT }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: switchboard-send-notarized
+          path: signed
+      - name: Verify the distributed ZIP and launch the packaged sender
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          ditto -x -k "signed/switchboard-send-macos-$ARCH.zip" "$RUNNER_TEMP/app"
+          app="$RUNNER_TEMP/app/Switchboard Send.app"
+          codesign --verify --deep --strict "$app"
+          xcrun stapler validate "$app"
+          spctl --assess --type execute --verbose=2 "$app"
+          cd sender-desktop
+          npm ci
+          SWITCHBOARD_SEND_EXECUTABLE="$app/Contents/MacOS/Switchboard Send" npm run test:ui
