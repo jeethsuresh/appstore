@@ -30,6 +30,17 @@ type webView struct {
 }
 
 var appStories = map[string]appStory{
+	"switchboard-send": {
+		Category: "TV & remote", Tagline: "Choose a video here. Watch it on your TV.",
+		Architecture: "Android phones and tablets, Linux x64, and Intel or Apple silicon Macs", MinimumAndroid: "Android 8.0+",
+		Features: []appFeature{
+			{"Connect to your TV", "Open Streaming on Switchboard TV and join from a phone or computer on the same trusted network."},
+			{"Send a web video", "Paste a link or choose Browse for video. Play the video on the page and pick Adaptive HLS when available to keep quality and audio options together."},
+			{"Keep watching", "Leave the page open so Switchboard TV 0.8.0 or later can ask for a fresh link when one expires. You can pause, resume and stop from Send."},
+		},
+		LocalData:  "Send remembers the TV you joined. Choose Forget on desktop or Forget TV on Android to remove that connection. Switchboard Send needs no separate account.",
+		Connection: "Sending detected media can share playback cookies with the TV over local HTTP. Use a trusted network. Some sites require sign-in, and videos that need a DRM license may require the provider’s own TV app.",
+	},
 	"palette": {
 		Category: "Stickers & keyboard", Tagline: "Make something worth sending.",
 		Architecture: "ARM, ARM64, x86 and x86-64", MinimumAndroid: "Android 8.0+",

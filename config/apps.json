@@ -65,6 +65,7 @@
     "description": "Send a video or livestream from your phone or computer to Switchboard TV. Paste a link or play a video in the built-in browser, then control playback from your device. Keep the page open to refresh expiring links. Use a trusted local network because playback cookies can travel to the TV over HTTP.",
     "desktop": true,
     "desktopReleaseTagPrefix": "sender-",
+    "macOSNotarizedFrom": 4000,
     "logoUrl": "/assets/switchboard-send.png",
     "manualGlobal": true
   },
