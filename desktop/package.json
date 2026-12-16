@@ -1,8 +1,8 @@
 {
   "name": "private-store",
   "productName": "Bazaar",
-  "version": "0.1.13",
-  "versionCode": 14,
+  "version": "0.1.14",
+  "versionCode": 15,
   "description": "Your Gravitas apps for desktop",
   "author": "Jeeth Suresh",
   "private": true,
@@ -31,7 +31,8 @@
       "ui/**",
       "node_modules/**",
       "!test/**",
-      "assets/**"
+      "assets/**",
+      "!linux-package.cjs"
     ],
     "directories": {
       "output": "dist"
@@ -85,6 +86,7 @@
     "asarUnpack": [
       "node_modules/7zip-bin/**"
     ],
-    "icon": "assets/icon.png"
+    "icon": "assets/icon.png",
+    "afterPack": "./linux-package.cjs"
   }
 }

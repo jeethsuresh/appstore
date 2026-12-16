@@ -159,12 +159,13 @@ jobs:
         working-directory: desktop
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-      - name: Enable AppImage sandbox namespaces on the isolated Linux x64 runner
-        if: matrix.platform == 'linux' && matrix.arch == 'x64'
+      - name: Enable AppImage sandbox namespaces on isolated Linux runners
+        if: matrix.platform == 'linux'
         run: |
           if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           fi
+          unshare -Ur true
       - name: Verify native package installation and launch
         if: matrix.platform != 'linux'
         run: node test/native-smoke.cjs ${{ matrix.arch }}
@@ -173,7 +174,7 @@ jobs:
         if: matrix.platform == 'linux'
         run: |
           xvfb-run -a node test/native-smoke.cjs ${{ matrix.arch }}
-          xvfb-run -a node test/native-smoke.cjs ${{ matrix.arch }} --extract-appimage
+          xvfb-run -a node test/native-smoke.cjs ${{ matrix.arch }} --extract-appimage --wayland-compatibility
         working-directory: desktop
       - uses: actions/upload-artifact@v4
         with:

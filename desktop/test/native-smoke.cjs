@@ -16,6 +16,7 @@ async function smoke() {
   const current = target();
   const requireNotarization = process.argv.includes('--require-notarization');
   const extractAppImage = process.argv.includes('--extract-appimage');
+  const waylandCompatibility = process.argv.includes('--wayland-compatibility');
   if (process.argv[2] !== current.arch) {
     if (requireNotarization) throw new Error('The notarized release must be tested on its native architecture.');
     if (current.platform === 'linux') throw new Error('The AppImage must be tested on its native architecture.');
@@ -48,6 +49,11 @@ async function smoke() {
       }
       delete launchEnv.APPIMAGE_EXTRACT_AND_RUN;
       if (extractAppImage) launchEnv.APPIMAGE_EXTRACT_AND_RUN = '1';
+      if (waylandCompatibility) {
+        if (!launchEnv.DISPLAY) throw new Error('Wayland compatibility smoke requires an X display.');
+        launchEnv.XDG_SESSION_TYPE = 'wayland';
+        launchEnv.WAYLAND_DISPLAY ||= 'wayland-bazaar-smoke';
+      }
     }
     stage = extractAppImage ? 'launching the AppImage by extraction' : 'launching the packaged Store';
     console.log(stage);
@@ -62,6 +68,14 @@ async function smoke() {
       stage = 'waiting for the native window'; console.log(stage);
       const page = await electron.firstWindow({ timeout: 30000 }); await page.waitForSelector('#content', { timeout: 30000 });
       if (await page.title() !== 'Bazaar') throw new Error('Packaged UI failed to load');
+      if (linux && waylandCompatibility) {
+        const display = await electron.evaluate(({ app }) => ({
+          backend: app.commandLine.getSwitchValue('ozone-platform'),
+          sandboxDisabled: app.commandLine.hasSwitch('no-sandbox'),
+          appImage: !!process.env.APPIMAGE,
+        }));
+        if (!display.appImage || display.backend !== 'x11' || display.sandboxDisabled) throw new Error('Packaged AppImage did not select sandboxed X11 compatibility on Wayland: ' + JSON.stringify(display));
+      }
       stage = 'verifying packaged sign-in discovery'; console.log(stage);
       const discovery = require('../broker.cjs').discoveryPath(process.platform, launchEnv, os.homedir());
       let descriptor;
@@ -90,6 +104,7 @@ async function smoke() {
       finally { clearTimeout(timer); }
       for (let attempt = 0; attempt < 100 && child.exitCode === null && child.signalCode === null; attempt++) await new Promise(resolve => setTimeout(resolve, 100));
       if (child.exitCode === null && child.signalCode === null) { child.kill(); throw new Error('Packaged Store did not exit cleanly'); }
+      if (child.exitCode !== 0 || child.signalCode) throw new Error(`Packaged Store exited with ${child.signalCode || child.exitCode}.`);
     }
     console.log('Verified native package extraction and launch for ' + current.platform + '/' + current.arch);
     // Exercise both existing native installer conventions on matching runners.

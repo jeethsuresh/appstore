@@ -141,6 +141,12 @@ AppImage with `--appimage-extract-and-run`. Published macOS builds use Apple
 Developer ID and carry a stapled Apple notarization ticket. Windows builds may
 require first-launch approval.
 
+Starting in 0.1.14, AppImages select X11/XWayland before Electron initializes on
+Wayland desktops that expose `DISPLAY`. This avoids native Wayland graphics
+startup failures and travels with self-updates. An explicit `--ozone-platform`
+choice is respected. Wayland-only desktops, Flatpak, source runs and other
+operating systems keep their existing graphics defaults.
+
 The macOS signer signs all thin/universal Mach-O files and nested bundles with
 the selected identity and secure timestamps. Binary data resources, including
 Chromium locale PAK files, are sealed by their enclosing app/framework signature.
