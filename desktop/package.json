@@ -31,7 +31,8 @@
       "ui/**",
       "node_modules/**",
       "!test/**",
-      "assets/**"
+      "assets/**",
+      "!linux-package.cjs"
     ],
     "directories": {
       "output": "dist"
@@ -85,6 +86,7 @@
     "asarUnpack": [
       "node_modules/7zip-bin/**"
     ],
-    "icon": "assets/icon.png"
+    "icon": "assets/icon.png",
+    "afterPack": "./linux-package.cjs"
   }
 }
