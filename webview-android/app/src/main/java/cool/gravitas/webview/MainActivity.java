@@ -173,6 +173,13 @@ public final class MainActivity extends Activity {
                 updateNavigation();
             }
             @Override public void onPageFinished(WebView view, String url) {
+                // Publish only the running shell's public metadata, without a native JS interface.
+                if (NavigationPolicy.sameOrigin(url, BuildConfig.APP_ORIGIN)) {
+                    view.evaluateJavascript("if (location.origin === '" + BuildConfig.APP_ORIGIN + "') {"
+                        + "document.documentElement.dataset.androidRelease = '" + BuildConfig.VERSION_NAME
+                        + " · Released " + BuildConfig.RELEASE_DATE + "';"
+                        + "window.dispatchEvent(new Event('gravitas:release'));}", null);
+                }
                 if (authenticating && NavigationPolicy.sameOrigin(url, BuildConfig.APP_ORIGIN)
                     && !NavigationPolicy.authentication(url, BuildConfig.APP_ORIGIN)) {
                     // Account transitions must not leave private screens or login forms in forward history.

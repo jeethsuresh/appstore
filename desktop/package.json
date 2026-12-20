@@ -1,8 +1,8 @@
 {
   "name": "private-store",
   "productName": "Bazaar",
-  "version": "0.1.14",
-  "versionCode": 15,
+  "version": "0.1.15",
+  "versionCode": 16,
   "description": "Your Gravitas apps for desktop",
   "author": "Jeeth Suresh",
   "private": true,
@@ -24,6 +24,7 @@
     "@playwright/test": "1.64.1"
   },
   "build": {
+    "extends": "file:build/release-metadata.cjs",
     "appId": "cool.gravitas.privatestore",
     "artifactName": "PrivateStore-${version}-${os}-${arch}.${ext}",
     "files": [

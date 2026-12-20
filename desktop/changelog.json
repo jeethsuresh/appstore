@@ -1,9 +1,8 @@
 {
   "schemaVersion": 1,
-  "version": "0.1.14",
-  "versionCode": 15,
+  "version": "0.1.15",
+  "versionCode": 16,
   "changes": [
-    "Bazaar AppImages use X11 compatibility on Wayland desktops when an X display is available to avoid graphics startup failures.",
-    "The compatibility setting is included in Bazaar itself so app updates and restarts keep it. Explicit graphics-mode choices are respected."
+    "Find the installed app version and release date in Settings."
   ]
 }

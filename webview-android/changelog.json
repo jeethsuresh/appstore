@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "version": "0.1.1",
-  "versionCode": 2,
+  "version": "0.1.2",
+  "versionCode": 3,
   "changes": [
-    "Work and News show loading progress without moving the page. If the page fails to load, use Retry to reopen it."
+    "See the installed Android version and its release date in Work and News settings."
   ]
 }

@@ -1,3 +1,6 @@
+import java.time.LocalDate
+import java.time.ZoneOffset
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -11,8 +14,9 @@ android {
         applicationId = "dev.jeeth.privatestore"
         minSdk = 26
         targetSdk = 36
-        versionCode = 31
-        versionName = "0.6.19"
+        buildConfigField("String", "RELEASE_DATE", "\"${LocalDate.now(ZoneOffset.UTC)}\"")
+        versionCode = 32
+        versionName = "0.6.20"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

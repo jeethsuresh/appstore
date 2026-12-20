@@ -1,9 +1,8 @@
 {
   "schemaVersion": 1,
-  "version": "0.6.19",
-  "versionCode": 31,
+  "version": "0.6.20",
+  "versionCode": 32,
   "changes": [
-    "Find Switchboard Send in Bazaar to send videos to Switchboard TV on the same network.",
-    "Bazaar now recognizes Switchboard Send installed outside the store and shows when an update is available."
+    "See the installed Bazaar version and its release date in Settings, even when an update is available."
   ]
 }

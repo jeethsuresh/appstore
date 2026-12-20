@@ -104,6 +104,21 @@ public class NavigationTest {
         awaitPath(scenario, "/fixture/a");
     }
 
+    @Test public void publishesInstalledReleaseToTheHostedApp() {
+        try (ActivityScenario<MainActivity> scenario = launch()) {
+            fixture(scenario);
+            AtomicBoolean matches = new AtomicBoolean();
+            String expected = BuildConfig.VERSION_NAME + " · Released " + BuildConfig.RELEASE_DATE;
+            for (int i = 0; i < 100 && !matches.get(); i++) {
+                scenario.onActivity(activity -> activity.web.evaluateJavascript(
+                    "document.documentElement.dataset.androidRelease",
+                    value -> matches.set(org.json.JSONObject.quote(expected).equals(value))));
+                android.os.SystemClock.sleep(100);
+            }
+            assertTrue("Expected the installed shell release on the hosted page", matches.get());
+        }
+    }
+
     private void awaitPath(ActivityScenario<MainActivity> scenario, String path) {
         long deadline = System.currentTimeMillis() + 10000;
         AtomicBoolean matches = new AtomicBoolean();

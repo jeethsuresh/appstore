@@ -227,8 +227,10 @@ class MainActivity : ComponentActivity() {
                 } catch (e: Exception) { message = "Could not revoke access: ${e.message}" } finally { busy = false } } }) { Text("Sign out and revoke this device") }
                 TextButton(enabled = !busy, onClick = { BrokerManager.clear(this@MainActivity,true); UpdateWorker.cancel(this@MainActivity); session = null; apps = emptyList(); message = "Signed out locally. Ask the administrator to revoke old device access." }) { Text("Forget local enrollment") }
                 HorizontalDivider()
-                Text("Bazaar ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall)
                 Text("Verified downloads are saved privately until Android finishes installing. Failed or cancelled installs can reuse the saved file.", style = MaterialTheme.typography.bodySmall)
+                HorizontalDivider()
+                Text("Version", style = MaterialTheme.typography.titleLarge)
+                Text("${BuildConfig.VERSION_NAME} · Released ${BuildConfig.RELEASE_DATE}", style = MaterialTheme.typography.bodyMedium)
             }
         }
     }

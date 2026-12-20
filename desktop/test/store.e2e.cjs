@@ -179,6 +179,9 @@ test('desktop discovers compatible apps, signs in, installs, updates and stages 
     await expect.poll(() => electron.evaluate(() => global.hostLaunch.file)).toContain(path.join('example', '2'));
     await electron.evaluate(() => { delete process.env.FLATPAK_ID; });
     await page.getByRole('button', { name: 'Settings', exact: false }).click();
+    const { version } = require('../package.json');
+    await expect(page.getByRole('heading', { name: 'Version' })).toBeVisible();
+    await expect(page.getByText(`${version} · Unreleased`, { exact: true })).toBeVisible();
     await expect(page.getByLabel('Automatic app updates')).toBeChecked();
     await page.getByLabel('Automatic app updates').uncheck();
     await expect(page.getByLabel('Automatic app updates')).not.toBeChecked();
