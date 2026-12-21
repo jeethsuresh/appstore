@@ -1,3 +1,6 @@
+import java.time.LocalDate
+import java.time.ZoneOffset
+
 plugins { id("com.android.application") }
 val releaseStore = System.getenv("STORE_KEYSTORE")
 android {
@@ -6,8 +9,9 @@ android {
     defaultConfig {
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        buildConfigField("String", "RELEASE_DATE", "\"${LocalDate.now(ZoneOffset.UTC)}\"")
+        versionName = "0.1.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     flavorDimensions += "site"

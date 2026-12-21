@@ -35,7 +35,7 @@ const vault = new CredentialVault({
 const replaceCredential = (...args) => vault.replace(...args);
 
 function snapshot() {
-  return { apps: catalog, installed: { ...installed, appstore: { version: app.getVersion(), versionCode: version.versionCode } }, account: credential?.account || '', settings, busy, error, progress, pendingSelf: !!pendingSelf, platform: current, version: app.getVersion(), secureStorage, brokerReady: !!credential?.broker };
+  return { apps: catalog, installed: { ...installed, appstore: { version: app.getVersion(), versionCode: version.versionCode } }, account: credential?.account || '', settings, busy, error, progress, pendingSelf: !!pendingSelf, platform: current, version: app.getVersion(), releaseDate: version.releaseDate, secureStorage, brokerReady: !!credential?.broker };
 }
 function publish() { if (window && !window.isDestroyed()) window.webContents.send('store:state', snapshot()); }
 function persist(install) {

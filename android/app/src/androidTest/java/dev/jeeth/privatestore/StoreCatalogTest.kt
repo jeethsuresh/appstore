@@ -122,6 +122,9 @@ class StoreCatalogTest {
             compose.onAllNodes(isToggleable())[0].performClick()
             compose.runOnIdle { assertEquals(!originalAuto, prefs.getBoolean("auto", true)) }
             screenshot("settings")
+            compose.onNodeWithText("Version").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("${BuildConfig.VERSION_NAME} · Released ${BuildConfig.RELEASE_DATE}")
+                .performScrollTo().assertIsDisplayed()
             compose.activityRule.scenario.recreate()
             compose.onNode(hasText("Settings") and hasClickAction()).performClick()
             compose.onNodeWithText("Automatic updates").performScrollTo().assertIsDisplayed()

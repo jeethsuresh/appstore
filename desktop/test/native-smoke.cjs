@@ -68,6 +68,11 @@ async function smoke() {
       stage = 'waiting for the native window'; console.log(stage);
       const page = await electron.firstWindow({ timeout: 30000 }); await page.waitForSelector('#content', { timeout: 30000 });
       if (await page.title() !== 'Bazaar') throw new Error('Packaged UI failed to load');
+      await page.locator('[data-view="settings"]').click();
+      const versionBlock = await page.locator('#content section.setting').innerText();
+      if (!versionBlock.includes(packageInfo.version + ' · Released ') || !/\d{4}-\d{2}-\d{2}$/.test(versionBlock)) {
+        throw new Error('Missing installed version or release date in Settings');
+      }
       if (linux && waylandCompatibility) {
         const display = await electron.evaluate(({ app }) => ({
           backend: app.commandLine.getSwitchValue('ozone-platform'),

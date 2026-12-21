@@ -89,6 +89,10 @@ function render() {
       session.append(button('Sign out ↗', () => act('logout')));
     }
     content.append(text('p', state.brokerReady ? 'Bazaar can sign you in to desktop apps. Each service asks for your approval; your Store credentials stay private.' : 'Sign in again with your gravitas.cool account to enable app sign-in. Other identity domains use browser sign-in.')); content.append(session);
+    const release = text('section', '', 'setting'), details = text('div', '');
+    const label = state.releaseDate ? `Released ${state.releaseDate}` : 'Unreleased';
+    details.append(text('h3', 'Version'), text('p', `${state.version} · ${label}`));
+    release.append(details); content.append(release);
     content.append(text('p', 'Apps use separate versions on Android and desktop. This store shows only published builds compatible with this computer. Desktop notifications are not required.', 'lede')); return;
   }
   if (selectedID) { const selected = state.apps.find(app => app.id === selectedID); if (selected) { content.append(detail(selected)); return; } selectedID = null; }
