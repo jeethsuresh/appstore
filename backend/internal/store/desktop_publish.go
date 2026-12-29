@@ -19,7 +19,7 @@ import (
 
 const maxPublisherArchive = 192 << 20
 
-// Explicitly configured native-game publishers use one verifier per app ID.
+// Explicitly configured desktop publishers use one verifier per app ID.
 // Catalog visibility remains independent from permission to publish a release.
 func DesktopPublishers(apps []App, getenv func(string) string) (map[string]string, error) {
 	result := make(map[string]string)
@@ -42,7 +42,7 @@ func DesktopPublishers(apps []App, getenv func(string) string) (map[string]strin
 	return result, nil
 }
 
-func nativeGameManifest(data []byte, app App) (*DesktopRelease, error) {
+func publisherManifest(data []byte, app App) (*DesktopRelease, error) {
 	var header struct{ Version string }
 	if json.Unmarshal(data, &header) != nil {
 		return nil, errors.New("invalid desktop manifest")
@@ -55,11 +55,21 @@ func nativeGameManifest(data []byte, app App) (*DesktopRelease, error) {
 	for _, component := range strings.Split(rel.Version, ".") {
 		value, err := strconv.ParseInt(component, 10, 64)
 		if err != nil || value > 999 {
-			return nil, errors.New("invalid native game version")
+			return nil, errors.New("invalid desktop version")
 		}
 		code = code*1000 + value
 	}
-	if code != rel.VersionCode || !app.allowsDesktopArtifact("macos", code) || (len(rel.Artifacts) != 2 && len(rel.Artifacts) != 4) {
+	if code != rel.VersionCode || !app.allowsDesktopArtifact("macos", code) {
+		return nil, errors.New("expected the notarized desktop release for this version")
+	}
+	rel.Tag = app.DesktopReleaseTagPrefix + rel.Tag
+	if isDJPublisher(app) {
+		if !validDJManifest(rel) {
+			return nil, errors.New("expected DJ Gravitas for Apple silicon, Windows x64 and Linux x64")
+		}
+		return rel, nil
+	}
+	if len(rel.Artifacts) != 2 && len(rel.Artifacts) != 4 {
 		return nil, errors.New("expected the notarized universal release for this version")
 	}
 	var mac []DesktopArtifact
@@ -104,7 +114,6 @@ func nativeGameManifest(data []byte, app App) (*DesktopRelease, error) {
 			return nil, errors.New("both Linux and Windows packages are required")
 		}
 	}
-	rel.Tag = app.DesktopReleaseTagPrefix + rel.Tag
 	return rel, nil
 }
 
@@ -156,26 +165,28 @@ func validNativeGameArchive(file string, app App, artifact DesktopArtifact) bool
 		}
 		expanded += entry.UncompressedSize64
 	}
-	read := func(name string, size int) []byte {
-		f, e := z.Open(name)
-		if e != nil {
-			return nil
-		}
-		defer f.Close()
-		buf := make([]byte, size)
-		if _, e := io.ReadFull(f, buf); e != nil {
-			return nil
-		}
-		return buf
+	return string(zipPrefix(z, app.Name+".pck", 4)) == "GDPC" && validX64Executable(z, artifact)
+}
+
+func zipPrefix(z *zip.ReadCloser, name string, size int) []byte {
+	f, err := z.Open(name)
+	if err != nil {
+		return nil
 	}
-	if string(read(app.Name+".pck", 4)) != "GDPC" {
-		return false
+	defer f.Close()
+	buf := make([]byte, size)
+	if _, err := io.ReadFull(f, buf); err != nil {
+		return nil
 	}
+	return buf
+}
+
+func validX64Executable(z *zip.ReadCloser, artifact DesktopArtifact) bool {
 	if artifact.Platform == "linux" {
-		header := read(artifact.Entry, 20)
+		header := zipPrefix(z, artifact.Entry, 20)
 		return len(header) == 20 && string(header[:4]) == "\x7fELF" && header[4] == 2 && header[5] == 1 && binary.LittleEndian.Uint16(header[18:20]) == 62
 	}
-	header := read(artifact.Entry, 64)
+	header := zipPrefix(z, artifact.Entry, 64)
 	if len(header) != 64 || string(header[:2]) != "MZ" {
 		return false
 	}
@@ -183,7 +194,7 @@ func validNativeGameArchive(file string, app App, artifact DesktopArtifact) bool
 	if offset > 1<<20 {
 		return false
 	}
-	header = read(artifact.Entry, int(offset)+6)
+	header = zipPrefix(z, artifact.Entry, int(offset)+6)
 	return len(header) == int(offset)+6 && string(header[offset:offset+4]) == "PE\x00\x00" && binary.LittleEndian.Uint16(header[offset+4:offset+6]) == 0x8664
 }
 
@@ -205,14 +216,18 @@ func (s *Server) publishDesktop(w http.ResponseWriter, r *http.Request) {
 		fail(w, 404, "publisher unavailable")
 		return
 	}
-	const maxRequest = 3*maxPublisherArchive + maxDesktopManifest + (64 << 10)
+	var archiveLimit int64 = maxPublisherArchive
+	if isDJPublisher(app) {
+		archiveLimit = maxDJArchive
+	}
+	maxRequest := 3*archiveLimit + maxDesktopManifest + (64 << 10)
 	if r.ContentLength > maxRequest {
 		fail(w, 413, "release exceeds upload limit")
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequest)
 	// Normal API requests use a short read timeout. This authenticated stream
-	// may transfer the entire universal archive over a slower connection.
+	// may transfer several archives over a slower connection.
 	_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(5 * time.Minute))
 	parts, err := r.MultipartReader()
 	if err != nil {
@@ -229,7 +244,7 @@ func (s *Server) publishDesktop(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "invalid manifest size")
 		return
 	}
-	rel, err := nativeGameManifest(data, app)
+	rel, err := publisherManifest(data, app)
 	if err != nil {
 		fail(w, 400, err.Error())
 		return
@@ -276,7 +291,7 @@ func (s *Server) publishDesktop(w http.ResponseWriter, r *http.Request) {
 		seen[artifact.File] = true
 		part, err := parts.NextPart()
 		if err != nil || part.FormName() != "archive" || part.FileName() != artifact.File {
-			fail(w, 400, "expected the named game archives in manifest order")
+			fail(w, 400, "expected the named archives in manifest order")
 			return
 		}
 		file, err := s.stageDesktopAsset(part, artifact)
@@ -289,7 +304,12 @@ func (s *Server) publishDesktop(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		staged = append(staged, stagedArchive{artifact, file})
-		if !validNativeGameArchive(file, app, artifact) {
+		if isDJPublisher(app) {
+			if !validDJArchive(file, artifact, rel.Version) {
+				fail(w, 400, "expected a complete DJ Gravitas ZIP for "+artifact.Platform)
+				return
+			}
+		} else if !validNativeGameArchive(file, app, artifact) {
 			fail(w, 400, "expected a complete native game ZIP")
 			return
 		}

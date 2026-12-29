@@ -1,0 +1,52 @@
+name: Notarize DJ Gravitas
+on: workflow_dispatch
+permissions: {}
+concurrency:
+  group: dj-notary
+  cancel-in-progress: false
+
+# Review each signed build in a PR. The URL is a short-lived, read-only GitHub
+# release asset link. Never run submitted code or publish the private ZIP here.
+jobs:
+  notarize:
+    if: github.repository == 'jeethsuresh/appstore' && github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    environment: macos-release
+    timeout-minutes: 40
+    steps:
+      - name: Verify DJ Gravitas 0.9.1 from desktop-build-27.1
+        env:
+          DOWNLOAD: ${{ secrets.DJ_NOTARY_DOWNLOAD_URL }}
+        run: |
+          set -euo pipefail
+          [[ "$DOWNLOAD" == https://release-assets.githubusercontent.com/* ]]
+          curl -fsS --proto '=https' --max-time 300 --retry 2 "$DOWNLOAD" -o dj.zip
+          echo 'cf466a44070a848a52c70f7703183d0719d1e181249ea44d16350c1d371cd807  dj.zip' | shasum -a 256 -c -
+          ditto -x -k dj.zip extracted
+          app='extracted/DJ Gravitas.app'
+          plist="$app/Contents/Info.plist"
+          test "$(plutil -extract CFBundleIdentifier raw "$plist")" = cool.gravitas.dj.studio
+          test "$(plutil -extract CFBundleShortVersionString raw "$plist")" = 0.9.1
+          test "$(lipo -archs "$app/Contents/MacOS/DJ Gravitas")" = arm64
+          codesign --verify --deep --strict "$app"
+          codesign -dvv "$app" 2>&1 | grep -Fx 'TeamIdentifier=WV3J3848JR'
+          codesign -dvv "$app" 2>&1 | grep '^Authority=Developer ID Application:'
+      - name: Submit the pinned ZIP to Apple and validate the ticket
+        env:
+          MAC_NOTARY_KEY_BASE64: ${{ secrets.MAC_NOTARY_KEY_BASE64 }}
+          MAC_NOTARY_KEY_ID: ${{ secrets.MAC_NOTARY_KEY_ID }}
+          MAC_NOTARY_ISSUER_ID: ${{ secrets.MAC_NOTARY_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$(mktemp)"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$MAC_NOTARY_KEY_BASE64" | base64 -D > "$key"
+          unset MAC_NOTARY_KEY_BASE64
+          xcrun notarytool submit dj.zip --key "$key" --key-id "$MAC_NOTARY_KEY_ID" \
+            --issuer "$MAC_NOTARY_ISSUER_ID" --wait --timeout 30m
+          app='extracted/DJ Gravitas.app'
+          xcrun stapler staple "$app"
+          xcrun stapler validate "$app"
+          codesign --verify --deep --strict "$app"
+          spctl --assess --type execute --verbose=2 "$app"

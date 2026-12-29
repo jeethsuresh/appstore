@@ -123,6 +123,16 @@
     "macOSNotarizedFrom": 1005
   },
   {
+    "id": "dj",
+    "name": "DJ Gravitas",
+    "repository": "jeethsuresh/dj",
+    "desktop": true,
+    "description": "Bring your playlists together, share a mix and keep music playing in the background. Switch to Practice to isolate instruments, slow a tricky passage or turn a recording into sheet music.",
+    "logoUrl": "/assets/dj.svg",
+    "website": "https://dj.gravitas.cool",
+    "macOSNotarizedFrom": 9001
+  },
+  {
     "id": "rss",
     "name": "RSS Reader",
     "repository": "jeethsuresh/rss",

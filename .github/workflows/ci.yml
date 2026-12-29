@@ -117,6 +117,7 @@ jobs:
         working-directory: desktop
       - run: |
           python3 scripts/test-desktop-release.py
+          python3 -B scripts/test-prepare-dj-release.py
           python3 scripts/desktop-release.py validate
       - run: npm test
         working-directory: desktop

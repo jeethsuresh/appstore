@@ -324,3 +324,38 @@ smoke tests pass. Generate the manifest sizes and hashes from those final
 ZIPs and the tested Linux ZIP. Publish them together on Switchboard's desktop
 release and verify the ingested version on each target. A development Mac ZIP
 does not qualify for the notarized channel.
+
+### DJ Gravitas
+
+[DJ Gravitas](https://apps.gravitas.cool/apps/dj) is desktop-only. It uses the
+same authenticated direct publisher as other private builds. Configure
+`DJ_PUBLISH_TOKEN_SHA256` with the SHA-256 of a dedicated 64-character lowercase
+hex bearer (no newline). The sender keeps the bearer. The Store's polling
+credential needs no access to the DJ repository.
+
+1. Fetch the three verified archives from the private DJ release. For version
+   0.9.1 use `desktop-build-27.1` at `bb80bd3c4060662d21ffce894df4abdb1359cc1d`.
+   Check each original SHA-256 against `scripts/prepare-dj-release.py`.
+2. Sign the Apple silicon bundle with the Bazaar Developer ID signer and
+   hardened runtime. Check the app and bundled audio tools. Use
+   `ditto -c -k --keepParent` to archive the app. Review the signed SHA-256,
+   version and identifiers in `.github/workflows/dj-notarize.yml` on a PR.
+   Stage that ZIP on a private DJ draft release. Set a short-lived GitHub
+   release asset URL as the `macos-release` environment secret
+   `DJ_NOTARY_DOWNLOAD_URL`. Dispatch **Notarize DJ Gravitas** on main and
+   remove the URL secret after download. The workflow verifies the pinned ZIP,
+   submits it to Apple and checks the ticket without executing the app.
+3. Staple the accepted ticket to the same signed app. Run `xcrun stapler validate`,
+   `codesign --verify --deep --strict` and `spctl --assess --type execute`.
+   Zip the app with `ditto -c -k --keepParent` as `DJ-Gravitas-macOS-arm64.zip`
+   alongside the original Windows and Linux downloads in a staging directory.
+4. Run `python3 scripts/prepare-dj-release.py --source STAGING --output EMPTY_DIR`
+   with Python 3.11 or later. Check the three ZIPs with Bazaar's extractor,
+   repeat the Mac checks on the extracted bundle and launch it. Publish only
+   the final manifest and three verified ZIPs on the private `desktop-v0.9.1`
+   release. Remove the temporary submission ZIP from the draft first.
+5. POST the manifest and ZIPs in manifest order to `/v1/desktop/publish/dj`
+   using the multipart protocol above. Only DJ accepts these three Electron
+   targets, each up to 384 MiB. Verify the release, digests and entry names in
+   the macOS arm64, Windows x64 and Linux x64 catalogs. Other architectures
+   and Android should omit DJ. Downloading requires a Bazaar device session.
