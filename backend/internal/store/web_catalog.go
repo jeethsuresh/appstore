@@ -52,6 +52,17 @@ var appStories = map[string]appStory{
 		LocalData:  "Saved stickers and keyboard settings stay in Palette's private Android storage. Palette has no account or application backend and works independently of Glyph.",
 		Connection: "Manual editing and saved stickers work offline. Automatic cutout needs Google Play services and its initial model download. Image insertion depends on the receiving app. Sounds and GIF discovery are not included in this first version.",
 	},
+	"dj": {
+		Category: "Music", Tagline: "Listen to a song, then learn to play it.",
+		Architecture: "Apple silicon Macs, Windows x64 and Linux x64",
+		Features: []appFeature{
+			{"Bring a playlist", "Sign in with Gravitas in Listen. Connect Spotify, Apple Music or YouTube in Settings, then choose Import playlist. Your DJ playlists also appear in the web studio."},
+			{"Share a mix", "Send a playlist link to a friend. They can listen with their own music account and save a copy to a connected service."},
+			{"Practice a passage", "Open a local recording in Practice. Mute the part you want to play, loop a section or transcribe it to MIDI, sheet music or guitar tabs."},
+		},
+		LocalData:  "Your practice recordings, separated tracks and scores stay on this computer. Practice works without a DJ account.",
+		Connection: "Listen needs an internet connection and Gravitas sign-in. Full playback depends on the music service, your subscription and device support. Practice downloads models on first use.",
+	},
 	"rss": {
 		Category: "News & feeds", Tagline: "Keep up with the sites you follow.",
 		Features: []appFeature{

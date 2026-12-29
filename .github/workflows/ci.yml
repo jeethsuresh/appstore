@@ -6,10 +6,12 @@ concurrency:
   group: gravitas-store-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  # Set BAZAAR_HOSTED_BUILDS=true during local pool outages or sustained timeouts.
+  # Only backend, Android and WebView builds move. Signing and deploy stay pinned.
   backend:
     outputs:
       digest: ${{ steps.image.outputs.digest }}
-    runs-on: gravitas-linux
+    runs-on: ${{ vars.BAZAAR_HOSTED_BUILDS == 'true' && 'ubuntu-24.04' || 'gravitas-linux' }}
     permissions:
       contents: read
       packages: write
@@ -46,7 +48,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
   android:
-    runs-on: gravitas-linux
+    runs-on: ${{ vars.BAZAAR_HOSTED_BUILDS == 'true' && 'ubuntu-24.04' || 'gravitas-linux' }}
     steps:
       - uses: actions/checkout@v4
       - name: Check catalog package visibility before building
@@ -72,7 +74,7 @@ jobs:
           if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
             echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
             sudo udevadm control --reload-rules
-            sudo udevadm trigger --name-match=kvm
+            sudo udevadm trigger --name-match=kvm --settle
           fi
           test -r /dev/kvm && test -w /dev/kvm
       - name: Prepare isolated testbed certificate resource
@@ -86,7 +88,7 @@ jobs:
         with:
           api-level: 35
           arch: x86_64
-          emulator-options: -no-window -gpu host -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu ${{ vars.BAZAAR_HOSTED_BUILDS == 'true' && 'swiftshader_indirect' || 'host' }} -no-snapshot -noaudio -no-boot-anim
           profile: pixel_2
           disable-animations: true
           pre-emulator-launch-script: python3 tools/e2e/configure-touch-avd.py
@@ -117,6 +119,7 @@ jobs:
         working-directory: desktop
       - run: |
           python3 scripts/test-desktop-release.py
+          python3 -B scripts/test-prepare-dj-release.py
           python3 scripts/desktop-release.py validate
       - run: npm test
         working-directory: desktop
