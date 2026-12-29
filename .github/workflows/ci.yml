@@ -6,10 +6,12 @@ concurrency:
   group: gravitas-store-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  # Set BAZAAR_HOSTED_BUILDS=true during local pool outages or sustained timeouts.
+  # Only backend, Android and WebView builds move. Signing and deploy stay pinned.
   backend:
     outputs:
       digest: ${{ steps.image.outputs.digest }}
-    runs-on: gravitas-linux
+    runs-on: ${{ vars.BAZAAR_HOSTED_BUILDS == 'true' && 'ubuntu-24.04' || 'gravitas-linux' }}
     permissions:
       contents: read
       packages: write
@@ -46,7 +48,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
   android:
-    runs-on: gravitas-linux
+    runs-on: ${{ vars.BAZAAR_HOSTED_BUILDS == 'true' && 'ubuntu-24.04' || 'gravitas-linux' }}
     steps:
       - uses: actions/checkout@v4
       - name: Check catalog package visibility before building

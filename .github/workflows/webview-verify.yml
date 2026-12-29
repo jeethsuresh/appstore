@@ -6,7 +6,7 @@ permissions:
 jobs:
   android:
     name: WebView Android API ${{ matrix.api }}
-    runs-on: gravitas-linux
+    runs-on: ${{ vars.BAZAAR_HOSTED_BUILDS == 'true' && 'ubuntu-24.04' || 'gravitas-linux' }}
     timeout-minutes: 35
     strategy:
       fail-fast: false
@@ -44,7 +44,8 @@ jobs:
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64
-          emulator-options: -no-window -gpu host -no-snapshot -noaudio -no-boot-anim
+          # The local pool provides Mesa. On hosted Ubuntu use the emulator's software renderer.
+          emulator-options: -no-window -gpu ${{ vars.BAZAAR_HOSTED_BUILDS == 'true' && 'swiftshader_indirect' || 'host' }} -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           pre-emulator-launch-script: python3 tools/e2e/configure-touch-avd.py
           script: |
